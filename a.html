@@ -66,7 +66,8 @@
   #app.has-size-guide {
     --purchase-bar-height: calc(73px + env(safe-area-inset-bottom));
     --guide-toggle-height: 42px;
-    padding-bottom: calc(var(--purchase-bar-height) + var(--guide-toggle-height) + 16px);
+    --length-comparison-height: 0px;
+    padding-bottom: calc(var(--purchase-bar-height) + var(--guide-toggle-height) + var(--length-comparison-height) + 16px);
   }
   .size-guide {
     position: fixed;
@@ -98,14 +99,22 @@
   .size-guide.is-open .guide-drawer { grid-template-rows: 1fr; visibility: visible; }
   .guide-clip { min-height: 0; overflow: hidden; }
   .guide-content {
-    max-height: calc(100dvh - var(--purchase-bar-height) - var(--guide-toggle-height) - 52px);
+    max-height: calc(100dvh - var(--purchase-bar-height) - var(--guide-toggle-height) - var(--length-comparison-height) - 52px);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 12px 16px 16px;
   }
   .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .guide-content h2, .length-comparison h2 { font-size: 15px; }
-  .length-comparison { margin: 14px 0; }
+  .length-comparison {
+    padding: 10px 12px;
+    background: #fff;
+    max-height: 44dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .length-comparison .guide-note { margin: 4px 0 8px; }
+  .length-comparison .guide-card { padding: 6px 8px; }
   .guide-close { width: 36px; height: 36px; flex: none; font-size: 16px; }
   .guide-note { margin: 8px 0 14px; font-size: 12px; line-height: 1.5; color: #555; }
   .guide-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -357,6 +366,7 @@ function SizeGuide(p) {
       </div>
       <button type="button" class="guide-toggle" aria-expanded="false" aria-controls="size-guide-panel"
         onclick="setSizeGuide(this.getAttribute('aria-expanded') === 'false')">📏 5대 단면 실측표 열기 ▲</button>
+      ${LengthComparison(p)}
     </aside>`;
 }
 
@@ -388,7 +398,6 @@ function DetailPage() {
     <div class="info">
       <p class="brand">${p.brand} ›</p>
       <p class="name">${p.name}</p>
-      ${hasSizeGuide ? LengthComparison(p) : ""}
       ${p.discount ? `<p class="origin">${won(p.price)}</p>` : ""}
       ${priceRow(p)}
       <p class="rv">★ ${p.rating} · 리뷰 ${p.reviews}</p>
@@ -475,11 +484,21 @@ function DonePage() {
 // ===================================================
 // 9. 화면 그리기
 // ===================================================
+const lengthComparisonObserver = new ResizeObserver(([entry]) => {
+  const height = entry.target.offsetHeight;
+  if (height) {
+    document.getElementById("app").style.setProperty("--length-comparison-height", `${height}px`);
+  }
+});
+
 function render() {
   const pages = { home: HomePage, detail: DetailPage, cart: CartPage, done: DonePage };
   const app = document.getElementById("app");
+  lengthComparisonObserver.disconnect();
   app.innerHTML = pages[state.page]();
-  app.classList.toggle("has-size-guide", app.querySelector(".size-guide") !== null);
+  const comparison = app.querySelector(".length-comparison");
+  app.classList.toggle("has-size-guide", comparison !== null);
+  if (comparison) lengthComparisonObserver.observe(comparison);
 }
 render();
 </script>

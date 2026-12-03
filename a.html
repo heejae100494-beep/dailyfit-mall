@@ -353,7 +353,7 @@ function LengthComparison(p) {
 
 function heightSummary() {
   const selected = heightFitNotes.find(([height]) => height === state.selectedHeight);
-  return selected ? `${selected[0]}cm · ${selected[1]}` : "신장 선택";
+  return selected ? `${selected[0]}cm · ${selected[1]}` : "기장 비교 · 신장 선택";
 }
 
 function selectGuideHeight(height) {
@@ -397,7 +397,7 @@ function SizeGuide(p) {
         <button type="button" class="guide-toggle" aria-expanded="false" aria-controls="size-guide-panel"
           onclick="toggleGuidePanel(this)">실측표</button>
         <button type="button" class="guide-toggle" aria-expanded="false" aria-controls="length-guide-panel"
-          onclick="toggleGuidePanel(this)">기장 비교 <span class="guide-height-summary">${heightSummary()}</span></button>
+          onclick="toggleGuidePanel(this)"><span class="guide-height-summary">${heightSummary()}</span></button>
       </div>
     </aside>`;
 }

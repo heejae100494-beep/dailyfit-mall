@@ -115,6 +115,15 @@
   }
   .length-comparison .guide-note { margin: 4px 0 8px; }
   .length-comparison .guide-card { padding: 6px 8px; }
+  button.guide-card { text-align: left; border: 1px solid #d9e2ec; }
+  button.guide-card:hover { background: #e6edf6; }
+  .height-options summary {
+    padding: 8px 0;
+    cursor: pointer;
+    color: #233854;
+    font-size: 13px;
+    font-weight: 700;
+  }
   .guide-close { width: 36px; height: 36px; flex: none; font-size: 16px; }
   .guide-note { margin: 8px 0 14px; font-size: 12px; line-height: 1.5; color: #555; }
   .guide-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -241,6 +250,7 @@ const state = {
   category: "전체",
   sheetOpen: false,      // 옵션 시트 열림 여부
   selectedSize: null,
+  selectedHeight: null,
   warn: false,
   cart: [],              // { id, size, qty }
   lastOrder: null
@@ -327,15 +337,33 @@ function LengthComparison(p) {
     [165, "밑단이 발등에 닿는지, 원하는 여유가 있는지 확인해 보세요."],
     [170, "밑단을 길게 입고 싶다면 즐겨 입는 팬츠의 총장과 비교해 보세요."]
   ];
-  const cards = fitNotes.map(([height, note]) =>
-    `<article class="guide-card"><strong>${height}cm</strong><p>${note}</p></article>`
+  const selected = fitNotes.find(([height]) => height === state.selectedHeight);
+  const cards = fitNotes.filter(([height]) => height !== state.selectedHeight).map(([height, note]) =>
+    `<button type="button" class="guide-card" onclick="selectGuideHeight(${height})">
+      <strong>${height}cm</strong><span>${note}</span>
+    </button>`
   ).join("");
   return `
     <section class="length-comparison" aria-labelledby="length-comparison-title">
       <h2 id="length-comparison-title">신장별 기장 비교</h2>
       <p class="guide-note">M 사이즈 총장 ${length}cm 기준 참고용입니다. 실제 밑단 위치는 다리 길이, 허리 착용 위치, 신발에 따라 달라져요.</p>
-      <div class="guide-cards">${cards}</div>
+      ${selected ? `
+        <article class="guide-card"><strong>${selected[0]}cm</strong><p>${selected[1]}</p></article>
+        <details class="height-options">
+          <summary>다른 신장 선택</summary>
+          <div class="guide-cards">${cards}</div>
+        </details>` : `<div class="guide-cards">${cards}</div>`}
     </section>`;
+}
+
+function selectGuideHeight(height) {
+  state.selectedHeight = height;
+  const comparison = document.querySelector(".length-comparison");
+  lengthComparisonObserver.unobserve(comparison);
+  comparison.outerHTML = LengthComparison(findProduct(state.productId));
+  const updated = document.querySelector(".length-comparison");
+  lengthComparisonObserver.observe(updated);
+  updated.querySelector("summary").focus({ preventScroll: true });
 }
 
 function SizeGuide(p) {

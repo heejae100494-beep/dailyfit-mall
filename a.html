@@ -66,8 +66,7 @@
   #app.has-size-guide {
     --purchase-bar-height: calc(73px + env(safe-area-inset-bottom));
     --guide-toggle-height: 42px;
-    --length-comparison-height: 0px;
-    padding-bottom: calc(var(--purchase-bar-height) + var(--guide-toggle-height) + var(--length-comparison-height) + 16px);
+    padding-bottom: calc(var(--purchase-bar-height) + var(--guide-toggle-height) + 16px);
   }
   .size-guide {
     position: fixed;
@@ -80,8 +79,13 @@
     box-shadow: 0 -4px 18px rgb(0 0 0 / 12%);
   }
   #app:has(.sheet) .size-guide { display: none; }
+  .guide-actions { display: grid; grid-template-columns: 1fr 2.4fr; }
   .guide-toggle {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
     width: 100%;
     height: var(--guide-toggle-height);
     background: #233854;
@@ -89,6 +93,10 @@
     font-size: 13px;
     font-weight: 700;
   }
+  .guide-toggle + .guide-toggle { border-left: 1px solid rgb(255 255 255 / 25%); }
+  .guide-toggle::after { content: "▲"; font-size: 9px; }
+  .guide-toggle[aria-expanded="true"]::after { content: "▼"; }
+  .guide-height-summary { color: #e1eaf7; font-size: 12px; white-space: nowrap; }
   .guide-drawer {
     display: grid;
     grid-template-rows: 0fr;
@@ -96,34 +104,18 @@
     transition: grid-template-rows 240ms ease, visibility 240ms;
     background: #fff;
   }
-  .size-guide.is-open .guide-drawer { grid-template-rows: 1fr; visibility: visible; }
+  .guide-drawer.is-open { grid-template-rows: 1fr; visibility: visible; }
   .guide-clip { min-height: 0; overflow: hidden; }
   .guide-content {
-    max-height: calc(100dvh - var(--purchase-bar-height) - var(--guide-toggle-height) - var(--length-comparison-height) - 52px);
+    max-height: min(38dvh, calc(100dvh - var(--purchase-bar-height) - var(--guide-toggle-height) - 52px));
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 12px 16px 16px;
   }
   .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .guide-content h2, .length-comparison h2 { font-size: 15px; }
-  .length-comparison {
-    padding: 10px 12px;
-    background: #fff;
-    max-height: 44dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .length-comparison .guide-note { margin: 4px 0 8px; }
-  .length-comparison .guide-card { padding: 6px 8px; }
+  .guide-content h2 { font-size: 15px; }
   button.guide-card { text-align: left; border: 1px solid #d9e2ec; }
-  button.guide-card:hover { background: #e6edf6; }
-  .height-options summary {
-    padding: 8px 0;
-    cursor: pointer;
-    color: #233854;
-    font-size: 13px;
-    font-weight: 700;
-  }
+  button.guide-card:hover, button.guide-card[aria-pressed="true"] { background: #e6edf6; border-color: #526e94; }
   .guide-close { width: 36px; height: 36px; flex: none; font-size: 16px; }
   .guide-note { margin: 8px 0 14px; font-size: 12px; line-height: 1.5; color: #555; }
   .guide-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -328,42 +320,49 @@ function HomePage() {
 // ===================================================
 // 5. 화면: 상품 상세
 // ===================================================
+// 신장만으로 밑단 위치를 단정할 수 없어 착용 시 확인할 점을 안내한다.
+const heightFitNotes = [
+  [155, "끌림 확인", "밑단이 길게 느껴질 수 있어 신발과 함께 끌림을 확인해 보세요."],
+  [160, "발등 덮임", "밑단이 발등을 덮는 정도와 신발 굽 높이를 함께 확인해 보세요."],
+  [165, "발등 닿음", "밑단이 발등에 닿는지, 원하는 여유가 있는지 확인해 보세요."],
+  [170, "총장 비교", "밑단을 길게 입고 싶다면 즐겨 입는 팬츠의 총장과 비교해 보세요."]
+];
+
 function LengthComparison(p) {
   const length = p.measure.rows.M[p.measure.cols.indexOf("총장")];
-  // 신장만으로 실제 밑단 위치를 알 수 없어, 같은 총장을 비교할 때 확인할 점을 안내한다.
-  const fitNotes = [
-    [155, "밑단이 길게 느껴질 수 있어 신발과 함께 끌림을 확인해 보세요."],
-    [160, "밑단이 발등을 덮는 정도와 신발 굽 높이를 함께 확인해 보세요."],
-    [165, "밑단이 발등에 닿는지, 원하는 여유가 있는지 확인해 보세요."],
-    [170, "밑단을 길게 입고 싶다면 즐겨 입는 팬츠의 총장과 비교해 보세요."]
-  ];
-  const selected = fitNotes.find(([height]) => height === state.selectedHeight);
-  const cards = fitNotes.filter(([height]) => height !== state.selectedHeight).map(([height, note]) =>
-    `<button type="button" class="guide-card" onclick="selectGuideHeight(${height})">
+  const cards = heightFitNotes.map(([height, , note]) =>
+    `<button type="button" class="guide-card" aria-pressed="${height === state.selectedHeight}" onclick="selectGuideHeight(${height})">
       <strong>${height}cm</strong><span>${note}</span>
     </button>`
   ).join("");
   return `
-    <section class="length-comparison" aria-labelledby="length-comparison-title">
-      <h2 id="length-comparison-title">신장별 기장 비교</h2>
-      <p class="guide-note">M 사이즈 총장 ${length}cm 기준 참고용입니다. 실제 밑단 위치는 다리 길이, 허리 착용 위치, 신발에 따라 달라져요.</p>
-      ${selected ? `
-        <article class="guide-card"><strong>${selected[0]}cm</strong><p>${selected[1]}</p></article>
-        <details class="height-options">
-          <summary>다른 신장 선택</summary>
+    <div id="length-guide-panel" class="guide-drawer" inert>
+      <div class="guide-clip">
+        <section class="guide-content" aria-labelledby="length-comparison-title">
+          <div class="guide-head">
+            <h2 id="length-comparison-title">신장별 기장 비교</h2>
+            <button type="button" class="guide-close" aria-label="기장 비교 닫기" onclick="setGuidePanel()">✕</button>
+          </div>
+          <p class="guide-note">M 사이즈 총장 ${length}cm 기준 참고용입니다. 실제 밑단 위치는 다리 길이, 허리 착용 위치, 신발에 따라 달라져요.</p>
           <div class="guide-cards">${cards}</div>
-        </details>` : `<div class="guide-cards">${cards}</div>`}
-    </section>`;
+        </section>
+      </div>
+    </div>`;
+}
+
+function heightSummary() {
+  const selected = heightFitNotes.find(([height]) => height === state.selectedHeight);
+  return selected ? `${selected[0]}cm · ${selected[1]}` : "신장 선택";
 }
 
 function selectGuideHeight(height) {
   state.selectedHeight = height;
-  const comparison = document.querySelector(".length-comparison");
-  lengthComparisonObserver.unobserve(comparison);
-  comparison.outerHTML = LengthComparison(findProduct(state.productId));
-  const updated = document.querySelector(".length-comparison");
-  lengthComparisonObserver.observe(updated);
-  updated.querySelector("summary").focus({ preventScroll: true });
+  const guide = document.querySelector(".size-guide");
+  guide.querySelector(".guide-height-summary").textContent = heightSummary();
+  guide.querySelectorAll(".guide-card").forEach((card, index) => {
+    card.setAttribute("aria-pressed", String(heightFitNotes[index][0] === height));
+  });
+  setGuidePanel();
 }
 
 function SizeGuide(p) {
@@ -376,13 +375,13 @@ function SizeGuide(p) {
     return `<tr><th scope="row">${size}</th>${values}</tr>`;
   }).join("");
   return `
-    <aside class="size-guide" aria-label="5대 단면 실측표">
+    <aside class="size-guide" aria-label="실측표 및 신장별 기장 비교">
       <div id="size-guide-panel" class="guide-drawer" inert>
         <div class="guide-clip">
           <div class="guide-content">
             <div class="guide-head">
               <h2>5대 단면 실측표 (cm)</h2>
-              <button type="button" class="guide-close" aria-label="가이드 닫기" onclick="setSizeGuide(false)">✕</button>
+              <button type="button" class="guide-close" aria-label="가이드 닫기" onclick="setGuidePanel()">✕</button>
             </div>
             <table>
               <thead><tr><th scope="col">사이즈</th>${columns.map((column) => `<th scope="col">${column}</th>`).join("")}</tr></thead>
@@ -392,21 +391,29 @@ function SizeGuide(p) {
           </div>
         </div>
       </div>
-      <button type="button" class="guide-toggle" aria-expanded="false" aria-controls="size-guide-panel"
-        onclick="setSizeGuide(this.getAttribute('aria-expanded') === 'false')">📏 5대 단면 실측표 열기 ▲</button>
       ${LengthComparison(p)}
+      <div class="guide-actions">
+        <button type="button" class="guide-toggle" aria-expanded="false" aria-controls="size-guide-panel"
+          onclick="toggleGuidePanel(this)">실측표</button>
+        <button type="button" class="guide-toggle" aria-expanded="false" aria-controls="length-guide-panel"
+          onclick="toggleGuidePanel(this)">기장 비교 <span class="guide-height-summary">${heightSummary()}</span></button>
+      </div>
     </aside>`;
 }
 
-function setSizeGuide(isOpen) {
-  const guide = document.querySelector(".size-guide");
-  const panel = guide.querySelector(".guide-drawer");
-  const toggle = guide.querySelector(".guide-toggle");
-  guide.classList.toggle("is-open", isOpen);
-  toggle.setAttribute("aria-expanded", String(isOpen));
-  toggle.textContent = `📏 5대 단면 실측표 ${isOpen ? "접기 ▼" : "열기 ▲"}`;
-  if (!isOpen && panel.contains(document.activeElement)) toggle.focus();
-  panel.inert = !isOpen;
+function toggleGuidePanel(toggle) {
+  setGuidePanel(toggle.getAttribute("aria-expanded") === "false" ? toggle.getAttribute("aria-controls") : null);
+}
+
+function setGuidePanel(openId) {
+  document.querySelectorAll(".guide-toggle").forEach((toggle) => {
+    const panel = document.getElementById(toggle.getAttribute("aria-controls"));
+    const isOpen = panel.id === openId;
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    panel.classList.toggle("is-open", isOpen);
+    if (!isOpen && panel.contains(document.activeElement)) toggle.focus({ preventScroll: true });
+    panel.inert = !isOpen;
+  });
 }
 
 function DetailPage() {
@@ -512,21 +519,11 @@ function DonePage() {
 // ===================================================
 // 9. 화면 그리기
 // ===================================================
-const lengthComparisonObserver = new ResizeObserver(([entry]) => {
-  const height = entry.target.offsetHeight;
-  if (height) {
-    document.getElementById("app").style.setProperty("--length-comparison-height", `${height}px`);
-  }
-});
-
 function render() {
   const pages = { home: HomePage, detail: DetailPage, cart: CartPage, done: DonePage };
   const app = document.getElementById("app");
-  lengthComparisonObserver.disconnect();
   app.innerHTML = pages[state.page]();
-  const comparison = app.querySelector(".length-comparison");
-  app.classList.toggle("has-size-guide", comparison !== null);
-  if (comparison) lengthComparisonObserver.observe(comparison);
+  app.classList.toggle("has-size-guide", app.querySelector(".size-guide") !== null);
 }
 render();
 </script>

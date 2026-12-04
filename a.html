@@ -100,7 +100,6 @@
   .guide-toggle[aria-expanded="true"]::after { content: "▼"; }
   .guide-height-summary { min-width: 0; color: #e1eaf7; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .guide-card span { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .guide-content section + section { margin-top: 16px; }
   .guide-drawer {
     display: grid;
     grid-template-rows: 0fr;
@@ -386,8 +385,8 @@ function SizeGuide() {
       <div class="guide-actions">
         <button type="button" class="guide-toggle" data-guide-panel="measure" aria-expanded="false" aria-controls="size-guide-panel"
           onclick="toggleGuidePanel(this)">실측표</button>
-        <button type="button" class="guide-toggle" data-guide-panel="all" aria-expanded="false" aria-controls="size-guide-panel"
-          onclick="toggleGuidePanel(this)"><span id="guide-open-label">📏 5대 단면 실측표 · 신장별 기장 가이드 열기</span><span class="guide-height-summary" hidden></span></button>
+        <button type="button" class="guide-toggle" data-guide-panel="length" aria-expanded="false" aria-controls="size-guide-panel"
+          onclick="toggleGuidePanel(this)"><span id="guide-open-label">신장별 기장 가이드 열기</span><span class="guide-height-summary" hidden></span></button>
       </div>
     </aside>`;
 }
@@ -447,8 +446,8 @@ function setGuidePanel(mode) {
     toggle.setAttribute("aria-expanded", String(toggle.dataset.guidePanel === mode));
   });
   if (mode) {
-    document.getElementById("guide-measurements").hidden = false;
-    document.getElementById("length-comparison").hidden = mode !== "all";
+    document.getElementById("guide-measurements").hidden = mode !== "measure";
+    document.getElementById("length-comparison").hidden = mode !== "length";
     drawer.querySelector(".guide-content").scrollTop = 0;
   }
   drawer.classList.toggle("is-open", Boolean(mode));

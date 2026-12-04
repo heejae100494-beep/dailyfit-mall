@@ -35,6 +35,8 @@
   input, textarea, button { font: inherit; }
   input, textarea { width: 100%; border: 1px solid #acbbcb; border-radius: 6px; padding: 8px; color: inherit; background: #fff; }
   input { text-align: center; }
+  .keyword-label { margin-top: 10px; }
+  .keyword-input { text-align: left; }
   textarea { display: block; min-height: 76px; resize: vertical; }
   :focus-visible { outline: 2px solid #416b9c; outline-offset: 2px; }
   .comments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -89,6 +91,7 @@ const exampleHips = { S: 46, M: 48, L: 50, XL: 52 };
 const exampleXL = [84, 35.5, 31, 103];
 const measurementFields = {};
 const commentFields = {};
+const keywordFields = {};
 
 const head = document.getElementById("measurement-head");
 columns.forEach((column) => {
@@ -120,7 +123,8 @@ sizes.forEach((size) => {
   });
 });
 
-heightNotes.forEach(([height, , defaultNote]) => {
+heightNotes.forEach((entry) => {
+  const [height, , defaultNote] = entry;
   const field = document.createElement("div");
   const label = document.createElement("label");
   const input = document.createElement("textarea");
@@ -129,7 +133,17 @@ heightNotes.forEach(([height, , defaultNote]) => {
   label.textContent = `${height}cm`;
   input.required = true;
   input.value = saved?.comments?.[height] ?? defaultNote;
-  field.append(label, input);
+  const keywordLabel = document.createElement("label");
+  const keyword = document.createElement("input");
+  keyword.id = `keyword-${height}`;
+  keyword.className = "keyword-input";
+  keyword.maxLength = 12;
+  keyword.value = DenimGuide.heightKeyword(saved, entry);
+  keywordLabel.htmlFor = keyword.id;
+  keywordLabel.className = "keyword-label";
+  keywordLabel.textContent = `${height}cm 요약 키워드 (12자 이내)`;
+  field.append(label, input, keywordLabel, keyword);
+  keywordFields[height] = keyword;
   document.getElementById("comment-inputs").append(field);
   commentFields[height] = input;
 });
@@ -155,7 +169,8 @@ form.addEventListener("submit", (event) => {
     size, measurementFields[size].map((input) => input.valueAsNumber)
   ]));
   const comments = Object.fromEntries(heights.map((height) => [height, commentFields[height].value]));
-  saveGuide({ approved: true, measurements, comments }, "저장 및 승인했습니다.");
+  const keywords = Object.fromEntries(heights.map((height) => [height, keywordFields[height].value.trim()]));
+  saveGuide({ approved: true, measurements, comments, keywords }, "저장 및 승인했습니다.");
 });
 
 document.getElementById("stop-exposure").addEventListener("click", () => {

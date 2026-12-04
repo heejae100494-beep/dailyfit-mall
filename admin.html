@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>데일리핏 운영자(MD) - 와이드 데님 팬츠 실측 및 기장 가이드 관리</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #f4f6f9;
+    color: #172333;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 16px; }
+  header { margin-bottom: 24px; }
+  h1 { margin: 0 0 16px; font-size: clamp(22px, 4vw, 32px); line-height: 1.35; }
+  h2 { margin: 0 0 16px; font-size: 18px; }
+  .status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #f9ebd5;
+    color: #70490f;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .status.approved { background: #e0f2e8; color: #195638; }
+  section { background: #fff; border: 1px solid #dbe3ed; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .table-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 420px; text-align: center; }
+  th, td { padding: 5px; }
+  thead th { background: #edf2f8; padding: 10px 5px; font-size: 14px; }
+  tbody th { font-size: 14px; }
+  input, textarea, button { font: inherit; }
+  input, textarea { width: 100%; border: 1px solid #acbbcb; border-radius: 6px; padding: 8px; color: inherit; background: #fff; }
+  input { text-align: center; }
+  textarea { display: block; min-height: 76px; resize: vertical; }
+  :focus-visible { outline: 2px solid #416b9c; outline-offset: 2px; }
+  .comments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { min-height: 44px; padding: 10px 14px; border: 1px solid #233854; border-radius: 8px; color: #233854; background: #fff; cursor: pointer; font-weight: 700; }
+  button[type="submit"] { background: #233854; color: #fff; }
+  #message { min-height: 1.4em; margin: 12px 0 0; font-size: 14px; }
+  @media (max-width: 560px) {
+    main { padding-top: 24px; }
+    section { padding: 14px; }
+    .comments { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>데일리핏 운영자(MD) - 와이드 데님 팬츠 실측 및 기장 가이드 관리</h1>
+    <span id="approval-status" class="status" role="status">미승인 대기</span>
+  </header>
+  <form id="guide-form">
+    <section aria-labelledby="measurements-title">
+      <h2 id="measurements-title">5대 단면 실측표 (cm)</h2>
+      <div class="table-scroll" role="region" aria-labelledby="measurements-title" tabindex="0">
+        <table>
+          <thead><tr id="measurement-head"><th scope="col">사이즈</th></tr></thead>
+          <tbody id="measurement-inputs"></tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="comments-title">
+      <h2 id="comments-title">신장별 기장 코멘트</h2>
+      <div class="comments" id="comment-inputs"></div>
+    </section>
+    <div class="actions">
+      <button type="submit">저장 및 승인(고객 화면 반영)</button>
+      <button type="button" id="stop-exposure">노출 중지(미노출 처리)</button>
+    </div>
+    <p id="message" role="status"></p>
+  </form>
+</main>
+<script src="denim-guide.js"></script>
+<script>
+const { sizes, columns, productMeasurements, heightNotes } = DenimGuide;
+const form = document.getElementById("guide-form");
+const badge = document.getElementById("approval-status");
+const message = document.getElementById("message");
+const saved = DenimGuide.read();
+const heights = heightNotes.map(([height]) => height);
+const exampleHips = { S: 46, M: 48, L: 50, XL: 52 };
+const exampleXL = [84, 35.5, 31, 103];
+const measurementFields = {};
+const commentFields = {};
+
+const head = document.getElementById("measurement-head");
+columns.forEach((column) => {
+  const cell = document.createElement("th");
+  cell.scope = "col";
+  cell.textContent = column;
+  head.append(cell);
+});
+
+sizes.forEach((size) => {
+  const row = document.getElementById("measurement-inputs").insertRow();
+  const label = document.createElement("th");
+  label.scope = "row";
+  label.textContent = size;
+  row.append(label);
+
+  measurementFields[size] = columns.map((column, index) => {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.step = "any";
+    input.min = "0";
+    input.required = true;
+    input.setAttribute("aria-label", `${size} ${column} (cm)`);
+    const exampleRow = productMeasurements.rows[size] ?? exampleXL;
+    const example = column === "엉덩이" ? exampleHips[size] : exampleRow[productMeasurements.cols.indexOf(column)];
+    input.value = saved?.measurements?.[size]?.[index] ?? example;
+    row.insertCell().append(input);
+    return input;
+  });
+});
+
+heightNotes.forEach(([height, , defaultNote]) => {
+  const field = document.createElement("div");
+  const label = document.createElement("label");
+  const input = document.createElement("textarea");
+  input.id = `comment-${height}`;
+  label.htmlFor = input.id;
+  label.textContent = `${height}cm`;
+  input.required = true;
+  input.value = saved?.comments?.[height] ?? defaultNote;
+  field.append(label, input);
+  document.getElementById("comment-inputs").append(field);
+  commentFields[height] = input;
+});
+
+function showStatus(approved) {
+  badge.textContent = approved ? "승인 완료 · 고객 화면 노출 중" : "미승인 대기";
+  badge.classList.toggle("approved", approved);
+}
+
+function saveGuide(record, successMessage) {
+  try {
+    DenimGuide.save(record);
+    showStatus(record.approved);
+    message.textContent = successMessage;
+  } catch {
+    message.textContent = "브라우저 저장소에 저장하지 못했습니다. 브라우저의 저장소 설정을 확인해 주세요.";
+  }
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const measurements = Object.fromEntries(sizes.map((size) => [
+    size, measurementFields[size].map((input) => input.valueAsNumber)
+  ]));
+  const comments = Object.fromEntries(heights.map((height) => [height, commentFields[height].value]));
+  saveGuide({ approved: true, measurements, comments }, "저장 및 승인했습니다.");
+});
+
+document.getElementById("stop-exposure").addEventListener("click", () => {
+  saveGuide({ ...DenimGuide.read(), approved: false }, "고객 화면에서 플로팅 바를 숨겼습니다.");
+});
+
+window.addEventListener("storage", (event) => {
+  if (event.storageArea === localStorage && (event.key === DenimGuide.storageKey || event.key === null)) {
+    showStatus(DenimGuide.read()?.approved === true);
+    message.textContent = "";
+  }
+});
+showStatus(saved?.approved === true);
+</script>
+</body>
+</html>

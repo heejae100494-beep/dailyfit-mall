@@ -339,7 +339,7 @@ function HeightComparison() {
         <button type="button" class="guide-close" aria-label="기장 비교 닫기" onclick="setGuidePanel()">✕</button>
       </div>
       <p class="guide-note"><strong>내 키를 누르면 기장 요약이 화면 하단에 고정돼요.</strong></p>
-      <p class="guide-note">M 사이즈 총장 <span id="guide-medium-length"></span>cm 기준 참고용입니다. 실제 밑단 위치는 다리 길이, 허리 착용 위치, 신발에 따라 달라져요.</p>
+      <p class="guide-note">실제 밑단 위치는 다리 길이, 허리 착용 위치, 신발에 따라 달라져요.</p>
       <div class="guide-cards">${cards}</div>
     </section>`;
 }
@@ -347,9 +347,7 @@ function HeightComparison() {
 function heightSummary() {
   const selected = DenimGuide.heightNotes.find(([height]) => height === state.selectedHeight);
   if (!selected) return "";
-  const [height, summary] = selected;
-  const note = publishedGuide?.approved ? publishedGuide.comments?.[height] : null;
-  return `${height}cm · ${typeof note === "string" ? note : summary}`;
+  return `${selected[0]}cm · ${DenimGuide.heightKeyword(publishedGuide?.approved ? publishedGuide : null, selected)}`;
 }
 
 function selectGuideHeight(height) {
@@ -419,7 +417,6 @@ function updateSizeGuide() {
     });
   });
   guide.querySelector("#guide-missing-values").hidden = !hasMissingValues;
-  guide.querySelector("#guide-medium-length").textContent = measurement("M", "총장", DenimGuide.columns.indexOf("총장"));
   guide.querySelectorAll(".guide-card").forEach((card, index) => {
     const [height, , defaultNote] = DenimGuide.heightNotes[index];
     const note = approved ? publishedGuide.comments?.[height] : null;
